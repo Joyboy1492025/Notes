@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Scribble | Premium Notes</title>
+    <style>
+        :root {
+            --bg: #f2f2f7; /* iOS-style light gray */
+            --surface: #ffffff;
+            --text: #1c1c1e;
+            --primary: #5856d6;
+            --danger: #ff3b30;
+            --border: rgba(0, 0, 0, 0.1);
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        [data-theme="dark"] {
+            --bg: #000000;
+            --surface: #1c1c1e;
+            --text: #ffffff;
+            --primary: #5e5ce6;
+            --border: rgba(255, 255, 255, 0.15);
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        * { 
+            box-sizing: border-box; 
+            -webkit-tap-highlight-color: transparent; 
+            transition: background 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding-bottom: env(safe-area-inset-bottom); /* Support for notched phones */
+        }
+
+        /* Responsive Navigation */
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            background: var(--surface);
+            border-bottom: 0.5px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.5px; }
+
+        /* Mobile-First Grid (1 Column by default) */
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 16px;
+            padding: 16px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Desktop Adjustment */
+        @media (min-width: 768px) {
+            .container {
+                grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+                padding: 30px;
+            }
+        }
+
+        .note-card {
+            background: var(--surface);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            border: 0.5px solid var(--border);
+            position: relative;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .note-card h3 { 
+            margin: 0 0 8px 0; 
+            font-size: 1.1rem; 
+            white-space: nowrap; 
+            overflow: hidden; 
+            text-overflow: ellipsis;
+            padding-right: 30px;
+        }
+
+        .note-card p { 
+            margin: 0; 
+            font-size: 0.95rem; 
+            line-height: 1.4; 
+            color: var(--text); 
+            opacity: 0.6;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* Large Touch Targets */
+        .btn-del-card {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            padding: 8px; /* Larger area for thumb */
+            cursor: pointer;
+        }
+
+        /* Mobile Modal (Full Screen-ish) */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(10px);
+            display: none;
+            justify-content: center;
+            align-items: flex-end; /* Slide up from bottom on mobile */
+            z-index: 1000;
+        }
+
+        .modal {
+            background: var(--surface);
+            width: 100%;
+            border-radius: 20px 20px 0 0;
+            padding: 24px;
+            padding-bottom: calc(24px + env(safe-area-inset-bottom));
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @media (min-width: 768px) {
+            .modal-overlay { align-items: center; }
+            .modal { 
+                width: 500px; 
+                border-radius: 24px; 
+                padding-bottom: 24px;
+                animation: fadeIn 0.2s ease;
+            }
+        }
+
+        input, textarea {
+            width: 100%;
+            border: none;
+            background: transparent;
+            color: var(--text);
+            outline: none;
+            font-family: inherit;
+        }
+
+        input { font-size: 1.5rem; font-weight: 700; margin-bottom: 12px; }
+        textarea { font-size: 1.1rem; min-height: 250px; line-height: 1.6; }
+
+        .modal-footer {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: var(--primary);
+            color: white;
+            border-radius: 30px;
+            border: none;
+            font-size: 24px;
+            box-shadow: 0 8px 24px rgba(88, 86, 214, 0.4);
+            z-index: 90;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="logo">Scribble</div>
+    <button onclick="toggleTheme()" id="themeBtn" style="background:none; border:none; font-size:1.2rem; cursor:pointer;">🌙</button>
+</nav>
+
+<div class="container" id="notesGrid"></div>
+
+<button class="fab" onclick="openModal()">+</button>
+
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+        <input type="text" id="noteTitle" placeholder="Title">
+        <textarea id="noteContent" placeholder="Start writing..."></textarea>
+        <div class="modal-footer">
+            <button onclick="deleteCurrent()" id="delBtn" style="color:var(--danger); border:none; background:none; font-weight:600; display:none;">Delete</button>
+            <div style="margin-left: auto;">
+                <button onclick="closeModal()" style="background:none; border:none; color:var(--text); padding:10px; margin-right:10px;">Done</button>
+                <button onclick="saveNote()" style="background:var(--primary); color:white; border:none; padding:10px 20px; border-radius:10px; font-weight:600;">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let notes = JSON.parse(localStorage.getItem('notes_v2')) || [];
+    let editingId = null;
+
+    // Theme Logic
+    function toggleTheme() {
+        const current = document.body.getAttribute('data-theme');
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.body.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+        document.getElementById('themeBtn').innerText = next === 'dark' ? '☀️' : '🌙';
+    }
+
+    // Initial Theme Load
+    if(localStorage.getItem('theme') === 'dark') toggleTheme();
+
+    function render() {
+        const grid = document.getElementById('notesGrid');
+        grid.innerHTML = notes.map(n => `
+            <div class="note-card" onclick="openModal(${n.id})">
+                <button class="btn-del-card" onclick="event.stopPropagation(); deleteNote(${n.id})">🗑️</button>
+                <h3>${n.title || 'Untitled'}</h3>
+                <p>${n.content}</p>
+            </div>
+        `).join('');
+        localStorage.setItem('notes_v2', JSON.stringify(notes));
+    }
+
+    function openModal(id = null) {
+        editingId = id;
+        const note = notes.find(n => n.id === id);
+        document.getElementById('noteTitle').value = note ? note.title : '';
+        document.getElementById('noteContent').value = note ? note.content : '';
+        document.getElementById('delBtn').style.display = id ? 'block' : 'none';
+        document.getElementById('modalOverlay').style.display = 'flex';
+        document.getElementById('noteTitle').focus();
+    }
+
+    function closeModal() {
+        document.getElementById('modalOverlay').style.display = 'none';
+    }
+
+    function saveNote() {
+        const title = document.getElementById('noteTitle').value;
+        const content = document.getElementById('noteContent').value;
+        if(!title && !content) return closeModal();
+
+        if(editingId) {
+            notes = notes.map(n => n.id === editingId ? { ...n, title, content } : n);
+        } else {
+            notes.unshift({ id: Date.now(), title, content });
+        }
+        render();
+        closeModal();
+    }
+
+    function deleteNote(id) {
+        if(confirm('Delete note?')) {
+            notes = notes.filter(n => n.id !== id);
+            render();
+        }
+    }
+
+    function deleteCurrent() {
+        deleteNote(editingId);
+        closeModal();
+    }
+
+    // Close on outside click
+    window.onclick = (e) => {
+        if(e.target.classList.contains('modal-overlay')) closeModal();
+    }
+
+    render();
+</script>
+</body>
+</html>
